@@ -1,0 +1,1183 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tango - Puzzle Logika</title>
+    <style>
+        /* Variabel Tema Bernuansa LinkedIn */
+        :root {
+            --bg-page: #f3f2ef;
+            --bg-card: #ffffff;
+            --primary: #0a66c2;
+            --primary-hover: #004182;
+            --primary-light: #e8f3ff;
+            --text-main: #191919;
+            --text-muted: #666666;
+            --border-color: #d0d7de;
+            --cell-bg: #ffffff;
+            --cell-fixed: #f3f6f8;
+            --cell-hover: #eef5fc;
+            --error-bg: #fdecec;
+            --error-border: #d93025;
+            --success-bg: #e6f4ea;
+            --success-text: #137333;
+            --shadow-card: 0 4px 16px rgba(0, 0, 0, 0.08);
+            --radius: 12px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            background-color: var(--bg-page);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 16px;
+        }
+
+        /* Kanvas Konfeti Fullscreen */
+        #confetti-canvas {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 999;
+        }
+
+        .app-container {
+            width: 100%;
+            max-width: 500px;
+            background: var(--bg-card);
+            border-radius: 16px;
+            box-shadow: var(--shadow-card);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            border: 1px solid rgba(0, 0, 0, 0.06);
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #e9ecef;
+            padding-bottom: 12px;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .brand-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 8px;
+            background: var(--primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-weight: 800;
+            font-size: 18px;
+        }
+
+        .brand h1 {
+            font-size: 20px;
+            font-weight: 700;
+            color: var(--text-main);
+            line-height: 1.1;
+        }
+
+        .brand span {
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        .btn-icon-text {
+            background: var(--primary-light);
+            color: var(--primary);
+            border: 1px solid transparent;
+            padding: 8px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-icon-text:hover {
+            background: #d8ebff;
+        }
+
+        /* Pemilih Level & Timer */
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .level-selector {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .level-btn {
+            width: 32px;
+            height: 32px;
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+            background: #fff;
+            color: var(--text-main);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .level-btn:hover {
+            border-color: var(--primary);
+            color: var(--primary);
+        }
+
+        .level-btn.active {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .level-btn.completed:not(.active) {
+            background: var(--success-bg);
+            color: var(--success-text);
+            border-color: #a8dab5;
+        }
+
+        .timer-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-main);
+            background: #f3f6f8;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Banner Status / Pesan */
+        .status-banner {
+            min-height: 36px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            font-size: 13px;
+            font-weight: 600;
+            padding: 8px 12px;
+            border-radius: 10px;
+            background: #f8f9fa;
+            color: var(--text-muted);
+            transition: all 0.25s ease;
+        }
+
+        .status-banner.error {
+            background: var(--error-bg);
+            color: var(--error-border);
+        }
+
+        .status-banner.success {
+            background: var(--success-bg);
+            color: var(--success-text);
+        }
+
+        /* Wadah Papan 6x6 */
+        .board-wrapper {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 1 / 1;
+            background: #dbe3ec;
+            padding: 6px;
+            border-radius: 14px;
+            user-select: none;
+        }
+
+        .board-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            grid-template-rows: repeat(6, 1fr);
+            gap: 6px;
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        .cell {
+            position: relative;
+            background: var(--cell-bg);
+            border-radius: 10px;
+            border: 2px solid transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: background-color 0.15s ease, transform 0.1s ease, border-color 0.15s ease;
+            box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+        }
+
+        .cell:hover:not(.fixed) {
+            background: var(--cell-hover);
+        }
+
+        .cell:active:not(.fixed) {
+            transform: scale(0.95);
+        }
+
+        .cell.fixed {
+            background: var(--cell-fixed);
+            cursor: default;
+            box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.04);
+        }
+
+        .cell.error {
+            background: var(--error-bg) !important;
+            border-color: var(--error-border) !important;
+            animation: shake 0.28s ease-in-out;
+        }
+
+        .cell.hint-highlight {
+            border-color: #f59e0b !important;
+            box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.25);
+        }
+
+        .cell svg {
+            width: 60%;
+            height: 60%;
+            display: block;
+            pointer-events: none;
+            animation: popIn 0.16s cubic-bezier(0.18, 0.89, 0.32, 1.28);
+        }
+
+        /* Tanda Petunjuk (= dan ×) di antara sel */
+        .clue-badge {
+            position: absolute;
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            background: #ffffff;
+            border: 1.5px solid #cbd5e1;
+            color: #475569;
+            font-size: 13px;
+            font-weight: 800;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10;
+            pointer-events: none;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+            line-height: 1;
+        }
+
+        .clue-badge.right {
+            right: -14px;
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .clue-badge.bottom {
+            bottom: -14px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+
+        .clue-badge.error {
+            background: var(--error-border);
+            border-color: var(--error-border);
+            color: #ffffff;
+        }
+
+        /* Tombol Aksi Bawah */
+        .actions {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .btn-action {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 12px 10px;
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            background: #ffffff;
+            color: var(--text-main);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
+
+        .btn-action:hover:not(:disabled) {
+            background: #f3f6f8;
+            border-color: #94a3b8;
+        }
+
+        .btn-action:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn-action.primary {
+            background: var(--primary);
+            color: #ffffff;
+            border-color: var(--primary);
+        }
+
+        .btn-action.primary:hover:not(:disabled) {
+            background: var(--primary-hover);
+        }
+
+        .footer-note {
+            text-align: center;
+            font-size: 12px;
+            color: var(--text-muted);
+        }
+
+        /* Modal Cara Bermain & Menang */
+        .modal-overlay {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+            z-index: 1000;
+            backdrop-filter: blur(2px);
+        }
+
+        .modal-overlay.show {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #fff;
+            border-radius: 16px;
+            max-width: 420px;
+            width: 100%;
+            padding: 24px;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            animation: popIn 0.2s ease-out;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-header h2 {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--text-main);
+        }
+
+        .btn-close {
+            background: none;
+            border: none;
+            font-size: 22px;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 8px;
+        }
+
+        .btn-close:hover {
+            background: #f1f5f9;
+        }
+
+        .rules-list {
+            list-style: none;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            font-size: 14px;
+            line-height: 1.5;
+            color: #334155;
+        }
+
+        .rules-list li {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+        }
+
+        .rule-num {
+            min-width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: var(--primary-light);
+            color: var(--primary);
+            font-weight: 700;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 1px;
+        }
+
+        /* Animasi */
+        @keyframes popIn {
+            0% { transform: scale(0.7); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-3px); }
+            75% { transform: translateX(3px); }
+        }
+
+        @media (max-width: 420px) {
+            .app-container { padding: 14px; }
+            .clue-badge { width: 19px; height: 19px; font-size: 11px; }
+            .clue-badge.right { right: -12px; }
+            .clue-badge.bottom { bottom: -12px; }
+        }
+    </style>
+</head>
+<body>
+    <!-- Kanvas Efek Konfeti -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <main class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="brand">
+                <div class="brand-icon">T</div>
+                <div>
+                    <h1>Tango</h1>
+                    <span>Puzzle Logika 6×6</span>
+                </div>
+            </div>
+            <button type="button" class="btn-icon-text" id="btn-help">? Cara Bermain</button>
+        </header>
+
+        <!-- Pemilih Level & Timer -->
+        <div class="top-controls">
+            <div class="level-selector" aria-label="Pilih Level">
+                <span style="font-size: 13px; font-weight: 600; color: var(--text-muted); margin-right: 4px;">Level:</span>
+                <button type="button" class="level-btn active" data-level="0">1</button>
+                <button type="button" class="level-btn" data-level="1">2</button>
+                <button type="button" class="level-btn" data-level="2">3</button>
+                <button type="button" class="level-btn" data-level="3">4</button>
+                <button type="button" class="level-btn" data-level="4">5</button>
+            </div>
+            <div class="timer-box" title="Waktu bermain">
+                <span>⏱</span>
+                <span id="timer-display">00:00</span>
+            </div>
+        </div>
+
+        <!-- Status Validasi -->
+        <div id="status-banner" class="status-banner">
+            Ketuk sel kosong untuk mengisi Matahari ☀️ atau Bulan 🌙
+        </div>
+
+        <!-- Papan Grid 6x6 -->
+        <div class="board-wrapper">
+            <div id="board-grid" class="board-grid" role="grid" aria-label="Papan permainan Tango 6x6"></div>
+        </div>
+
+        <!-- Kontrol Aksi -->
+        <div class="actions">
+            <button type="button" class="btn-action" id="btn-undo" disabled>↩ Undo</button>
+            <button type="button" class="btn-action" id="btn-hint">💡 Hint</button>
+            <button type="button" class="btn-action" id="btn-reset">↻ Reset</button>
+        </div>
+
+        <p class="footer-note">Ketuk sel 1× = Matahari, 2× = Bulan, 3× = Kosong</p>
+    </main>
+
+    <!-- Modal Cara Bermain -->
+    <div id="help-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h2 id="help-title">Cara Bermain Tango</h2>
+                <button type="button" class="btn-close" id="btn-close-help" aria-label="Tutup">&times;</button>
+            </div>
+            <ul class="rules-list">
+                <li>
+                    <span class="rule-num">1</span>
+                    <div>Isi seluruh papan 6×6 dengan <strong>Matahari</strong> (kuning/oranye) dan <strong>Bulan</strong> (biru tua).</div>
+                </li>
+                <li>
+                    <span class="rule-num">2</span>
+                    <div>Setiap baris dan kolom harus memiliki jumlah yang sama: <strong>3 Matahari</strong> dan <strong>3 Bulan</strong>.</div>
+                </li>
+                <li>
+                    <span class="rule-num">3</span>
+                    <div><strong>Tidak boleh</strong> ada lebih dari 2 simbol yang sama secara berurutan (mendatar atau menurun).</div>
+                </li>
+                <li>
+                    <span class="rule-num">4</span>
+                    <div>Tanda <strong>=</strong> berarti kedua sel di sebelahnya harus <strong>sama</strong>. Tanda <strong>×</strong> berarti kedua sel harus <strong>berbeda</strong>.</div>
+                </li>
+            </ul>
+            <button type="button" class="btn-action primary" id="btn-start-play" style="width: 100%;">Mengerti, Ayo Main!</button>
+        </div>
+    </div>
+
+    <!-- Modal Menang -->
+    <div id="win-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="win-title">
+        <div class="modal-card" style="text-align: center;">
+            <div style="font-size: 48px; line-height: 1;">🎉</div>
+            <h2 id="win-title" style="font-size: 22px; color: var(--text-main);">Luar Biasa!</h2>
+            <p id="win-message" style="font-size: 14px; color: var(--text-muted); line-height: 1.5;">
+                Kamu berhasil menyelesaikan Level 1 dalam waktu 00:00.
+            </p>
+            <div style="display: flex; gap: 10px;">
+                <button type="button" class="btn-action" id="btn-win-close" style="flex: 1;">Lihat Papan</button>
+                <button type="button" class="btn-action primary" id="btn-next-level" style="flex: 1;">Level Berikutnya →</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            "use strict";
+
+            // Konstanta simbol: 0 = kosong, 1 = Matahari, 2 = Bulan
+            const EMPTY = 0;
+            const SUN = 1;
+            const MOON = 2;
+            const SIZE = 6;
+
+            // Aset SVG inline (tanpa CDN eksternal)
+            const SUN_SVG = `
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <circle cx="32" cy="32" r="14" fill="#F59E0B" stroke="#D97706" stroke-width="3"/>
+                    <g stroke="#F59E0B" stroke-width="4" stroke-linecap="round">
+                        <line x1="32" y1="6" x2="32" y2="12"/>
+                        <line x1="32" y1="52" x2="32" y2="58"/>
+                        <line x1="6" y1="32" x2="12" y2="32"/>
+                        <line x1="52" y1="32" x2="58" y2="32"/>
+                        <line x1="13.6" y1="13.6" x2="17.9" y2="17.9"/>
+                        <line x1="46.1" y1="46.1" x2="50.4" y2="50.4"/>
+                        <line x1="50.4" y1="13.6" x2="46.1" y2="17.9"/>
+                        <line x1="17.9" y1="46.1" x2="13.6" y2="50.4"/>
+                    </g>
+                </svg>
+            `;
+
+            const MOON_SVG = `
+                <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <path d="M41.5 11.5C30.5 14.5 23 25.2 24.5 36.8C26.1 48.9 37 57.2 49 55.6C44.5 58.6 39 60.2 33.1 59.5C19.6 58 9.6 46 10.6 32.4C11.6 18.8 23.2 8.7 36.8 9.7C38.4 9.8 40 10.5 41.5 11.5Z" fill="#1E3A8A" stroke="#172554" stroke-width="2.5" stroke-linejoin="round"/>
+                    <path d="M39 11C31 15 26 24 27.5 34C29 44 37.5 51.5 47.5 51.5" stroke="#60A5FA" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
+                </svg>
+            `;
+
+            /**
+             * 5 Level Puzzle Tango 6x6 yang solusinya sudah diverifikasi secara matematis:
+             * - Setiap baris dan kolom memiliki tepat 3 SUN (1) dan 3 MOON (2).
+             * - Tidak ada 3 simbol identik yang berurutan secara horizontal maupun vertikal.
+             * - Semua petunjuk '=' dan '×' sesuai dengan matriks solusi.
+             */
+            const LEVELS = [
+                {
+                    name: "Level 1",
+                    solution: [
+                        [1, 1, 2, 1, 2, 2],
+                        [2, 2, 1, 2, 1, 1],
+                        [1, 2, 1, 1, 2, 2],
+                        [2, 1, 2, 2, 1, 1],
+                        [1, 1, 2, 2, 1, 2],
+                        [2, 2, 1, 1, 2, 1]
+                    ],
+                    // Format fixed: [row, col]
+                    fixed: [
+                        [0, 0], [0, 3], [1, 1], [1, 5],
+                        [2, 2], [3, 0], [3, 4], [4, 2],
+                        [5, 1], [5, 5]
+                    ],
+                    // Format clue: [r1, c1, r2, c2, '=' | 'x']
+                    clues: [
+                        [0, 1, 0, 2, 'x'],
+                        [0, 4, 0, 5, '='],
+                        [1, 2, 2, 2, '='],
+                        [2, 3, 2, 4, 'x'],
+                        [3, 1, 3, 2, 'x'],
+                        [4, 0, 4, 1, '='],
+                        [4, 3, 5, 3, 'x'],
+                        [5, 2, 5, 3, '=']
+                    ]
+                },
+                {
+                    name: "Level 2",
+                    solution: [
+                        [1, 2, 2, 1, 2, 1],
+                        [2, 1, 1, 2, 1, 2],
+                        [1, 2, 1, 2, 2, 1],
+                        [2, 1, 2, 1, 1, 2],
+                        [2, 1, 2, 1, 2, 1],
+                        [1, 2, 1, 2, 1, 2]
+                    ],
+                    fixed: [
+                        [0, 1], [0, 5], [1, 0], [2, 3],
+                        [3, 2], [4, 4], [5, 0], [5, 3]
+                    ],
+                    clues: [
+                        [0, 0, 1, 0, 'x'],
+                        [0, 2, 0, 3, 'x'],
+                        [1, 1, 1, 2, '='],
+                        [2, 0, 2, 1, 'x'],
+                        [2, 4, 3, 4, 'x'],
+                        [3, 0, 4, 0, '='],
+                        [3, 3, 3, 4, '='],
+                        [4, 1, 4, 2, 'x'],
+                        [5, 4, 5, 5, 'x']
+                    ]
+                },
+                {
+                    name: "Level 3",
+                    solution: [
+                        [2, 2, 1, 1, 2, 1],
+                        [1, 1, 2, 2, 1, 2],
+                        [2, 1, 2, 1, 1, 2],
+                        [1, 2, 1, 2, 2, 1],
+                        [2, 1, 1, 2, 1, 2],
+                        [1, 2, 2, 1, 2, 1]
+                    ],
+                    fixed: [
+                        [0, 2], [0, 4], [1, 1], [2, 5],
+                        [3, 0], [3, 3], [4, 2], [5, 1]
+                    ],
+                    clues: [
+                        [0, 0, 0, 1, '='],
+                        [0, 3, 1, 3, 'x'],
+                        [1, 2, 1, 3, '='],
+                        [1, 4, 1, 5, 'x'],
+                        [2, 0, 2, 1, 'x'],
+                        [2, 3, 2, 4, '='],
+                        [3, 1, 3, 2, 'x'],
+                        [4, 0, 5, 0, 'x'],
+                        [4, 4, 4, 5, 'x'],
+                        [5, 3, 5, 4, 'x']
+                    ]
+                },
+                {
+                    name: "Level 4",
+                    solution: [
+                        [1, 2, 1, 2, 1, 2],
+                        [1, 2, 2, 1, 2, 1],
+                        [2, 1, 1, 2, 1, 2],
+                        [2, 1, 2, 1, 2, 1],
+                        [1, 2, 1, 2, 2, 1],
+                        [2, 1, 2, 1, 1, 2]
+                    ],
+                    fixed: [
+                        [0, 0], [1, 3], [2, 4], [3, 1],
+                        [4, 0], [4, 5], [5, 2], [5, 5]
+                    ],
+                    clues: [
+                        [0, 1, 1, 1, '='],
+                        [0, 2, 0, 3, 'x'],
+                        [1, 0, 2, 0, 'x'],
+                        [1, 4, 1, 5, 'x'],
+                        [2, 1, 2, 2, '='],
+                        [2, 5, 3, 5, 'x'],
+                        [3, 2, 3, 3, 'x'],
+                        [4, 3, 4, 4, '='],
+                        [5, 0, 5, 1, 'x'],
+                        [5, 3, 5, 4, '=']
+                    ]
+                },
+                {
+                    name: "Level 5",
+                    solution: [
+                        [2, 1, 1, 2, 2, 1],
+                        [1, 2, 2, 1, 1, 2],
+                        [1, 1, 2, 2, 1, 2],
+                        [2, 2, 1, 1, 2, 1],
+                        [2, 1, 1, 2, 2, 1],
+                        [1, 2, 2, 1, 1, 2]
+                    ],
+                    fixed: [
+                        [0, 1], [0, 4], [1, 0], [2, 3],
+                        [3, 2], [4, 5], [5, 1], [5, 4]
+                    ],
+                    clues: [
+                        [0, 2, 0, 3, 'x'],
+                        [0, 5, 1, 5, 'x'],
+                        [1, 1, 1, 2, '='],
+                        [1, 3, 1, 4, '='],
+                        [2, 0, 2, 1, '='],
+                        [2, 4, 2, 5, 'x'],
+                        [3, 0, 3, 1, '='],
+                        [3, 3, 3, 4, 'x'],
+                        [4, 1, 4, 2, '='],
+                        [4, 3, 4, 4, '='],
+                        [5, 2, 5, 3, 'x']
+                    ]
+                }
+            ];
+
+            // State Permainan
+            let currentLevelIdx = 0;
+            let board = [];
+            let fixedSet = new Set();
+            let history = [];
+            let completedLevels = new Set();
+            let timerInterval = null;
+            let secondsElapsed = 0;
+            let isSolved = false;
+            let confettiFrame = null;
+
+            // Referensi Elemen DOM
+            const boardGridEl = document.getElementById("board-grid");
+            const statusBannerEl = document.getElementById("status-banner");
+            const timerDisplayEl = document.getElementById("timer-display");
+            const btnUndo = document.getElementById("btn-undo");
+            const btnHint = document.getElementById("btn-hint");
+            const btnReset = document.getElementById("btn-reset");
+            const btnHelp = document.getElementById("btn-help");
+            const helpModal = document.getElementById("help-modal");
+            const btnCloseHelp = document.getElementById("btn-close-help");
+            const btnStartPlay = document.getElementById("btn-start-play");
+            const winModal = document.getElementById("win-modal");
+            const winMessage = document.getElementById("win-message");
+            const btnWinClose = document.getElementById("btn-win-close");
+            const btnNextLevel = document.getElementById("btn-next-level");
+            const levelButtons = document.querySelectorAll(".level-btn");
+            const confettiCanvas = document.getElementById("confetti-canvas");
+            const ctx = confettiCanvas.getContext("2d");
+
+            // Utilitas kunci koordinat
+            function cellKey(r, c) {
+                return `${r},${c}`;
+            }
+
+            // Format waktu MM:SS
+            function formatTime(sec) {
+                const m = Math.floor(sec / 60).toString().padStart(2, "0");
+                const s = (sec % 60).toString().padStart(2, "0");
+                return `${m}:${s}`;
+            }
+
+            function startTimer() {
+                stopTimer();
+                secondsElapsed = 0;
+                timerDisplayEl.textContent = formatTime(secondsElapsed);
+                timerInterval = setInterval(() => {
+                    if (!isSolved) {
+                        secondsElapsed++;
+                        timerDisplayEl.textContent = formatTime(secondsElapsed);
+                    }
+                }, 1000);
+            }
+
+            function stopTimer() {
+                if (timerInterval) {
+                    clearInterval(timerInterval);
+                    timerInterval = null;
+                }
+            }
+
+            // Memuat level
+            function loadLevel(idx) {
+                currentLevelIdx = idx;
+                isSolved = false;
+                history = [];
+                fixedSet = new Set();
+                stopConfetti();
+
+                const level = LEVELS[idx];
+                board = Array.from({ length: SIZE }, () => Array(SIZE).fill(EMPTY));
+
+                level.fixed.forEach(([r, c]) => {
+                    board[r][c] = level.solution[r][c];
+                    fixedSet.add(cellKey(r, c));
+                });
+
+                // Perbarui tombol level aktif
+                levelButtons.forEach((btn, i) => {
+                    btn.classList.toggle("active", i === idx);
+                    btn.classList.toggle("completed", completedLevels.has(i));
+                });
+
+                btnUndo.disabled = true;
+                btnHint.disabled = false;
+                renderBoard();
+                validateBoard();
+                startTimer();
+            }
+
+            // Merender papan 6x6 beserta petunjuk = dan ×
+            function renderBoard() {
+                boardGridEl.innerHTML = "";
+                const level = LEVELS[currentLevelIdx];
+
+                // Peta petunjuk untuk render cepat
+                const clueMap = new Map();
+                level.clues.forEach((clue, i) => {
+                    const [r1, c1, r2, c2, type] = clue;
+                    const dir = (r1 === r2) ? "right" : "bottom";
+                    clueMap.set(`${r1},${c1}-${dir}`, { type, index: i });
+                });
+
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        const cell = document.createElement("div");
+                        cell.className = "cell";
+                        cell.dataset.r = r;
+                        cell.dataset.c = c;
+                        cell.setAttribute("role", "gridcell");
+
+                        const isFixed = fixedSet.has(cellKey(r, c));
+                        if (isFixed) {
+                            cell.classList.add("fixed");
+                        } else {
+                            cell.addEventListener("click", () => handleCellClick(r, c));
+                        }
+
+                        const val = board[r][c];
+                        if (val === SUN) {
+                            cell.innerHTML = SUN_SVG;
+                            cell.setAttribute("aria-label", `Baris ${r + 1} Kolom ${c + 1}: Matahari`);
+                        } else if (val === MOON) {
+                            cell.innerHTML = MOON_SVG;
+                            cell.setAttribute("aria-label", `Baris ${r + 1} Kolom ${c + 1}: Bulan`);
+                        } else {
+                            cell.setAttribute("aria-label", `Baris ${r + 1} Kolom ${c + 1}: Kosong`);
+                        }
+
+                        // Tambahkan tanda petunjuk kanan (= / ×)
+                        const rightClue = clueMap.get(`${r},${c}-right`);
+                        if (rightClue) {
+                            const badge = document.createElement("span");
+                            badge.className = "clue-badge right";
+                            badge.dataset.clueIndex = rightClue.index;
+                            badge.textContent = rightClue.type === "=" ? "=" : "×";
+                            cell.appendChild(badge);
+                        }
+
+                        // Tambahkan tanda petunjuk bawah (= / ×)
+                        const bottomClue = clueMap.get(`${r},${c}-bottom`);
+                        if (bottomClue) {
+                            const badge = document.createElement("span");
+                            badge.className = "clue-badge bottom";
+                            badge.dataset.clueIndex = bottomClue.index;
+                            badge.textContent = bottomClue.type === "=" ? "=" : "×";
+                            cell.appendChild(badge);
+                        }
+
+                        boardGridEl.appendChild(cell);
+                    }
+                }
+            }
+
+            // Memperbarui isi satu sel tanpa merender ulang seluruh papan
+            function updateCellVisual(r, c) {
+                const cell = boardGridEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+                if (!cell) return;
+
+                // Simpan elemen badge petunjuk agar tidak terhapus
+                const badges = Array.from(cell.querySelectorAll(".clue-badge"));
+                cell.innerHTML = "";
+
+                const val = board[r][c];
+                if (val === SUN) {
+                    cell.innerHTML = SUN_SVG;
+                } else if (val === MOON) {
+                    cell.innerHTML = MOON_SVG;
+                }
+
+                badges.forEach(b => cell.appendChild(b));
+            }
+
+            // Klik sel: Kosong -> Matahari -> Bulan -> Kosong
+            function handleCellClick(r, c) {
+                if (isSolved || fixedSet.has(cellKey(r, c))) return;
+
+                const prevVal = board[r][c];
+                const nextVal = (prevVal + 1) % 3;
+
+                history.push({ r, c, prevVal });
+                btnUndo.disabled = false;
+
+                board[r][c] = nextVal;
+                updateCellVisual(r, c);
+                validateBoard();
+            }
+
+            // Validasi aturan Tango secara real-time
+            function validateBoard() {
+                const errorCells = new Set();
+                const errorClues = new Set();
+                let messages = [];
+                let filledCount = 0;
+
+                // 1. Cek Baris (jumlah & 3 berurutan)
+                for (let r = 0; r < SIZE; r++) {
+                    let suns = 0, moons = 0;
+                    for (let c = 0; c < SIZE; c++) {
+                        const v = board[r][c];
+                        if (v === SUN) { suns++; filledCount++; }
+                        if (v === MOON) { moons++; filledCount++; }
+
+                        // 3 berurutan horizontal
+                        if (c <= SIZE - 3) {
+                            if (v !== EMPTY && v === board[r][c + 1] && v === board[r][c + 2]) {
+                                errorCells.add(cellKey(r, c));
+                                errorCells.add(cellKey(r, c + 1));
+                                errorCells.add(cellKey(r, c + 2));
+                                messages.push("Tidak boleh ada 3 simbol sama berurutan.");
+                            }
+                        }
+                    }
+                    if (suns > 3 || moons > 3) {
+                        for (let c = 0; c < SIZE; c++) errorCells.add(cellKey(r, c));
+                        messages.push(`Baris ${r + 1} memiliki lebih dari 3 simbol yang sama.`);
+                    }
+                }
+
+                // 2. Cek Kolom (jumlah & 3 berurutan)
+                for (let c = 0; c < SIZE; c++) {
+                    let suns = 0, moons = 0;
+                    for (let r = 0; r < SIZE; r++) {
+                        const v = board[r][c];
+                        if (v === SUN) suns++;
+                        if (v === MOON) moons++;
+
+                        // 3 berurutan vertikal
+                        if (r <= SIZE - 3) {
+                            if (v !== EMPTY && v === board[r + 1][c] && v === board[r + 2][c]) {
+                                errorCells.add(cellKey(r, c));
+                                errorCells.add(cellKey(r + 1, c));
+                                errorCells.add(cellKey(r + 2, c));
+                                messages.push("Tidak boleh ada 3 simbol sama berurutan.");
+                            }
+                        }
+                    }
+                    if (suns > 3 || moons > 3) {
+                        for (let r = 0; r < SIZE; r++) errorCells.add(cellKey(r, c));
+                        messages.push(`Kolom ${c + 1} memiliki lebih dari 3 simbol yang sama.`);
+                    }
+                }
+
+                // 3. Cek Petunjuk '=' dan '×'
+                const level = LEVELS[currentLevelIdx];
+                level.clues.forEach(([r1, c1, r2, c2, type], idx) => {
+                    const v1 = board[r1][c1];
+                    const v2 = board[r2][c2];
+                    if (v1 !== EMPTY && v2 !== EMPTY) {
+                        if (type === "=" && v1 !== v2) {
+                            errorClues.add(idx);
+                            errorCells.add(cellKey(r1, c1));
+                            errorCells.add(cellKey(r2, c2));
+                            messages.push("Tanda '=' mengharuskan kedua sel sama.");
+                        } else if (type === "x" && v1 === v2) {
+                            errorClues.add(idx);
+                            errorCells.add(cellKey(r1, c1));
+                            errorCells.add(cellKey(r2, c2));
+                            messages.push("Tanda '×' mengharuskan kedua sel berbeda.");
+                        }
+                    }
+                });
+
+                // Terapkan sorotan error ke DOM
+                boardGridEl.querySelectorAll(".cell").forEach(cell => {
+                    const key = cellKey(cell.dataset.r, cell.dataset.c);
+                    cell.classList.toggle("error", errorCells.has(key));
+                });
+
+                boardGridEl.querySelectorAll(".clue-badge").forEach(badge => {
+                    const idx = Number(badge.dataset.clueIndex);
+                    badge.classList.toggle("error", errorClues.has(idx));
+                });
+
+                // Perbarui Banner Status
+                statusBannerEl.classList.remove("error", "success");
+                if (messages.length > 0) {
+                    statusBannerEl.classList.add("error");
+                    statusBannerEl.textContent = "⚠️ " + messages[0];
+                } else if (filledCount === SIZE * SIZE) {
+                    // Menang!
+                    isSolved = true;
+                    stopTimer();
+                    completedLevels.add(currentLevelIdx);
+                    levelButtons[currentLevelIdx].classList.add("completed");
+                    btnHint.disabled = true;
+                    btnUndo.disabled = true;
+                    statusBannerEl.classList.add("success");
+                    statusBannerEl.textContent = "🎉 Selamat! Semua aturan terpenuhi dengan benar.";
+                    showWinModal();
+                    launchConfetti();
+                } else {
+                    const sisa = (SIZE * SIZE) - filledCount;
+                    statusBannerEl.textContent = `Sisa ${sisa} sel kosong. Ketuk untuk mengisi Matahari atau Bulan.`;
+                }
+            }
+
+            // Tombol Undo
+            btnUndo.addEventListener("click", () => {
+                if (history.length === 0 || isSolved) return;
+                const last = history.pop();
+                board[last.r][last.c] = last.prevVal;
+                updateCellVisual(last.r, last.c);
+                btnUndo.disabled = history.length === 0;
+                validateBoard();
+            });
+
+            // Tombol Hint (membuka satu sel kosong atau memperbaiki yang salah sesuai solusi)
+            btnHint.addEventListener("click", () => {
+                if (isSolved) return;
+                const level = LEVELS[currentLevelIdx];
+                const candidates = [];
+
+                for (let r = 0; r < SIZE; r++) {
+                    for (let c = 0; c < SIZE; c++) {
+                        if (!fixedSet.has(cellKey(r, c)) && board[r][c] !== level.solution[r][c]) {
+                            candidates.push([r, c]);
+                        }
+                    }
+                }
+
+                if (candidates.length === 0) return;
+
+                const [r, c] = candidates[Math.floor(Math.random() * candidates.length)];
+                history.push({ r, c, prevVal: board[r][c] });
+                btnUndo.disabled = false;
+
+                board[r][c] = level.solution[r][c];
+                updateCellVisual(r, c);
+
+                const cell = boardGridEl.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+                if (cell) {
+                    cell.classList.add("hint-highlight");
+                    setTimeout(() => cell.classList.remove("hint-highlight"), 1200);
+                }
+
+                validateBoard();
+            });
+
+            // Tombol Reset
+            btnReset.addEventListener("click", () => {
+                loadLevel(currentLevelIdx);
+            });
+
+            // Pilihan Level
+            levelButtons.forEach((btn, idx) => {
+                btn.addEventListener("click", () => loadLevel(idx));
+            });
+
+            // Modal Cara Bermain
+            btnHelp.addEventListener("click", () => helpModal.classList.add("show"));
+            btnCloseHelp.addEventListener("click", () => helpModal.classList.remove("show"));
+            btnStartPlay.addEventListener("click", () => helpModal.classList.remove("show"));
+            helpModal.addEventListener("click", (e) => {
+                if (e.target === helpModal) helpModal.classList.remove("show");
+            });
+
+            // Modal Menang
+            function showWinModal() {
+                const isLast = currentLevelIdx === LEVELS.length - 1;
+                winMessage.textContent = `Kamu berhasil menyelesaikan Level ${currentLevelIdx + 1} dalam waktu ${formatTime(secondsElapsed)}.`;
+                btnNextLevel.textContent = isLast ? "Ulang Level 1" : "Level Berikutnya →";
+                setTimeout(() => winModal.classList.add("show"), 350);
+            }
+
+            btnWinClose.addEventListener("click", () => winModal.classList.remove("show"));
+            btnNextLevel.addEventListener("click", () => {
+                winModal.classList.remove("show");
+                const nextIdx = (currentLevelIdx + 1) % LEVELS.length;
+                loadLevel(nextIdx);
+            });
+
+            // Efek Konfeti Canvas HTML5
+            function launchConfetti() {
+                confettiCanvas.width = window.innerWidth;
+                confettiCanvas.height = window.innerHeight;
+                const colors = ["#0a66c2", "#f59e0b", "#1e3a8a", "#10b981", "#ef4444", "#fbbf24"];
+                const pieces = Array.from({ length: 120 }, () => ({
+                    x: Math.random() * confettiCanvas.width,
+                    y: -20 - Math.random() * 200,
+                    size: 6 + Math.random() * 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedY: 2.5 + Math.random() * 3.5,
+                    speedX: (Math.random() - 0.5) * 3,
+                    rot: Math.random() * 360,
+                    rotSpeed: (Math.random() - 0.5) * 10
+                }));
+
+                function animate() {
+                    ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                    let active = 0;
+
+                    pieces.forEach(p => {
+                        p.y += p.speedY;
+                        p.x += p.speedX;
+                        p.rot += p.rotSpeed;
+
+                        if (p.y < confettiCanvas.height + 20) {
+                            active++;
+                            ctx.save();
+                            ctx.translate(p.x, p.y);
+                            ctx.rotate((p.rot * Math.PI) / 180);
+                            ctx.fillStyle = p.color;
+                            ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                            ctx.restore();
+                        }
+                    });
+
+                    if (active > 0) {
+                        confettiFrame = requestAnimationFrame(animate);
+                    } else {
+                        stopConfetti();
+                    }
+                }
+                animate();
+            }
+
+            function stopConfetti() {
+                if (confettiFrame) {
+                    cancelAnimationFrame(confettiFrame);
+                    confettiFrame = null;
+                }
+                ctx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+            }
+
+            window.addEventListener("resize", () => {
+                if (confettiFrame) {
+                    confettiCanvas.width = window.innerWidth;
+                    confettiCanvas.height = window.innerHeight;
+                }
+            });
+
+            // Inisialisasi langsung Level 1 saat halaman dibuka
+            loadLevel(0);
+        })();
+    </script>
+</body>
+</html>
